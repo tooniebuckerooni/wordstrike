@@ -498,6 +498,7 @@ const serverDay = () => Math.floor((Date.now() - EPOCH) / 86400000);
 const MAX_DEVICE_SECRETS = 20;       // devices that can be signed in to one name at once
 const BOARD_BEST_KEEP = 50;          // all-time best streaks kept on the board
 const BOARD_TOTAL_KEEP = 50;         // top total-win counts kept on the board
+const BOARD_PERFECT_KEEP = 50;       // top flawless-victory counts kept on the board
 const BOARD_ACTIVE_KEEP = 500;       // live streaks kept on the board
 const BOARD_WEEKLY_KEEP = 100;
 const RECOVERY_MAX_FAILS = 8;
@@ -590,8 +591,8 @@ async function bumpDayStat(env, day, won) {
 // from `list()` alone, without a get() per player.
 function idMeta(rec) {
   return {
-    v: 1, n: rec.name, s: rec.streak || 0, b: rec.best || 0, d: rec.lastDay || 0,
-    wi: rec.weekIndex || 0, ww: rec.weekWins || 0, w: rec.wins || 0,
+    v: 2, n: rec.name, s: rec.streak || 0, b: rec.best || 0, d: rec.lastDay || 0,
+    wi: rec.weekIndex || 0, ww: rec.weekWins || 0, w: rec.wins || 0, p: rec.perfect || 0,
   };
 }
 const loadId = (env, nl) => env.LEADERBOARD.get('id:' + nl, 'json');
@@ -660,6 +661,8 @@ function pruneStreaks(list, today) {
     .forEach(e => { if ((e.best || 0) > 0) keep.add(e); });
   all.slice().sort((a, b) => (b.wins || 0) - (a.wins || 0)).slice(0, BOARD_TOTAL_KEEP)
     .forEach(e => { if ((e.wins || 0) > 0) keep.add(e); });
+  all.slice().sort((a, b) => (b.perfect || 0) - (a.perfect || 0)).slice(0, BOARD_PERFECT_KEEP)
+    .forEach(e => { if ((e.perfect || 0) > 0) keep.add(e); });
   all.filter(e => (e.lastDay || 0) >= today - 2 && (e.streak || 0) > 0)
     .sort((a, b) => (b.streak || 0) - (a.streak || 0)).slice(0, BOARD_ACTIVE_KEEP)
     .forEach(e => keep.add(e));
@@ -667,7 +670,7 @@ function pruneStreaks(list, today) {
 }
 
 function boardEntry(rec) {
-  return { name: rec.name, streak: rec.streak || 0, best: rec.best || 0, wins: rec.wins || 0, lastDay: rec.lastDay || 0, ts: Date.now() };
+  return { name: rec.name, streak: rec.streak || 0, best: rec.best || 0, wins: rec.wins || 0, perfect: rec.perfect || 0, lastDay: rec.lastDay || 0, ts: Date.now() };
 }
 
 // Writes one player's record into the board blob. Returns true if anything changed.
@@ -678,8 +681,8 @@ function upsertPlayer(data, rec, today) {
   const i = list.findIndex(e => (e.name || '').toLowerCase() === nl);
   const cur = i >= 0 ? list[i] : null;
   const want = boardEntry(rec);
-  if ((want.best > 0 || want.streak > 0) &&
-      (!cur || cur.name !== want.name || cur.streak !== want.streak || cur.best !== want.best || cur.wins !== want.wins || cur.lastDay !== want.lastDay)) {
+  if ((want.best > 0 || want.streak > 0 || want.perfect > 0) &&
+      (!cur || cur.name !== want.name || cur.streak !== want.streak || cur.best !== want.best || cur.wins !== want.wins || (cur.perfect || 0) !== want.perfect || cur.lastDay !== want.lastDay)) {
     if (i >= 0) list[i] = want; else list.push(want);
     data.dailyStreaks = pruneStreaks(list, today);
     changed = true;
@@ -723,7 +726,7 @@ async function rebuildBoard(env) {
     const page = await env.LEADERBOARD.list({ prefix: 'id:', cursor });
     for (const k of page.keys) {
       let m = k.metadata;
-      if (!m || m.v !== 1) {
+      if (!m || m.v !== 2) {
         // Records written before metadata existed: read once, then re-save
         // with metadata so later rebuilds never need to read them again.
         if (backfills >= 100) continue;
@@ -743,8 +746,8 @@ async function rebuildBoard(env) {
   // a partial rebuild never drops anyone.
   const seen = new Set(metas.map(m => m.n.toLowerCase()));
   const carried = data.dailyStreaks.filter(e => e && e.name && !seen.has(e.name.toLowerCase()));
-  const fresh = metas.filter(m => (m.b > 0 || m.s > 0) && !isProfane(m.n))
-    .map(m => ({ name: m.n, streak: m.s, best: m.b, wins: m.w || 0, lastDay: m.d, ts: Date.now() }));
+  const fresh = metas.filter(m => (m.b > 0 || m.s > 0 || m.p > 0) && !isProfane(m.n))
+    .map(m => ({ name: m.n, streak: m.s, best: m.b, wins: m.w || 0, perfect: m.p || 0, lastDay: m.d, ts: Date.now() }));
   data.dailyStreaks = pruneStreaks([...carried, ...fresh], today);
 
   const carriedWeek = (data.weekly && data.weekly.weekIndex === week ? data.weekly.entries : [])
