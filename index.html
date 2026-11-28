@@ -3940,13 +3940,11 @@ function renderLeaderboardHtml(record, stale) {
     html += '<div style="font-size:0.66rem;color:var(--muted);text-align:center;margin-top:4px;">👑 Streak record: <b style="color:var(--muted-2);">' + esc(holder.name) + '</b> · ' + esc(bestOf(holder)) + '</div>';
   }
 
-  // ── Most flawless victories: Daily Jabs cracked without a single wrong jab ──
+  // ── Most flawless victories: one line, like the streak record (ties noted) ──
   const flawless = lbSort(players.filter(e => perfectOf(e) > 0), perfectOf);
-  html += lbSection('\u{1F48E}', 'most flawless victories');
-  if (flawless.length === 0) {
-    html += '<div class="lb-empty" style="padding:0.5rem 0;">No flawless wins yet — crack a Daily Jab without a miss to claim the first!</div>';
-  } else {
-    html += lbRankedRows(flawless, myName, perfectOf, e => esc(perfectOf(e)) + ' \u{1F48E}').html;
+  if (flawless.length) {
+    const tied = flawless.filter(e => perfectOf(e) === perfectOf(flawless[0])).length - 1;
+    html += '<div style="font-size:0.66rem;color:var(--muted);text-align:center;margin-top:4px;">\u{1F48E} Most flawless victories: <b style="color:var(--muted-2);">' + esc(flawless[0].name) + '</b> \u00b7 ' + esc(perfectOf(flawless[0])) + (tied ? ' (+' + tied + ' tied)' : '') + '</div>';
   }
 
   // Sponsored message between sections
@@ -4472,7 +4470,7 @@ const HOLIDAYS = [
   { key: 'thanks',  from: '11-26', to: '11-26', tag: 'happy thanksgiving', share: '\u{1F983}', word: 'Happy Thanksgiving — today’s word belongs on the table.', glove: 'g-turkey', icons: 'thanks' },
   // The run-up: same turkey mark and tint, without wishing anyone a happy Thanksgiving a week early.
   { key: 'thanks',  from: '11-15', to: '11-25', tag: 'turkey week &middot; jab &middot; win', share: '\u{1F983}', glove: 'g-turkey', icons: 'thanks' },
-  { key: 'xmas',    from: '12-18', to: '12-26', tag: 'happy holidays',     share: '\u{1F384}', word: 'Happy holidays — today’s word is a festive one.', glove: 'g-glove-santa', icons: 'holiday' },
+  { key: 'xmas',    from: '12-01', to: '12-26', tag: 'happy holidays',     share: '\u{1F384}', word: 'Happy holidays — today’s word is a festive one.', glove: 'g-glove-santa', icons: 'holiday' },
   { key: 'newyear', from: '12-31', to: '01-01', tag: 'happy new year',     share: '\u{1F389}', word: 'Last jab of the year — today’s word is a party.' },
 ];
 function currentHoliday() {
