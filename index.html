@@ -74,7 +74,7 @@
     {
       "@type": "Question",
       "name": "What is the Daily Jab?",
-      "acceptedAnswer": { "@type": "Answer", "text": "The Daily Jab is a free solo challenge: one secret word, six wrong guesses allowed, one new word every day. Keep your streak alive and share your result with friends." }
+      "acceptedAnswer": { "@type": "Answer", "text": "The Daily Jab is a free solo challenge: one secret word, six wrong guesses allowed and three minutes on the clock, one new word every day. Letters drop off the keyboard as the clock runs. Keep your streak alive and share your result with friends." }
     },
     {
       "@type": "Question",
@@ -230,6 +230,27 @@
   .hint-angles small { display: block; font-size: 0.68rem; color: var(--muted-2); font-weight: 400; margin-top: 1px; }
   .hint-msg { font-size: 0.85rem; color: var(--jab-soft); margin-top: 0.3rem; }
   .letter-btn.hint-cut { opacity: 0.35; text-decoration: line-through; }
+  /* The Bell: 3-minute clock, keys knocked off the pad as it runs */
+  .bell-clock { max-width: 260px; margin: 0.15rem auto 0.8rem; text-align: center; }
+  .bell-clock:empty { display: none; }
+  .bell-time { font-family: 'Archivo Black', 'Arial Black', sans-serif; font-size: 1.35rem; letter-spacing: 0.05em; color: var(--paper); line-height: 1.1; }
+  .bell-note { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+  .bell-bar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; margin-top: 5px; }
+  .bell-bar i { display: block; height: 100%; background: var(--jab); transition: width 0.25s linear; }
+  .bell-clock.low .bell-time { color: var(--hit); }
+  .bell-clock.low .bell-bar i { background: var(--hit); }
+  .bank-label { margin-left: 8px; font-size: 0.85rem; font-family: 'Work Sans', sans-serif; color: var(--muted-2); }
+  .bank-label.low { color: var(--hit); }
+  .board-clock { font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .board-clock.low { color: var(--hit); }
+  .letter-btn.dropped, .letter-btn.dropped:disabled { opacity: 0.2; text-decoration: line-through; border-style: dashed; background: transparent; cursor: default; }
+  .letter-btn.drop-hit, .letter-btn.drop-hit:disabled { opacity: 1; background: var(--hit-tint); border-color: var(--hit); color: var(--hit-soft); cursor: default; }
+  .letter-btn.drop-warn { border-color: var(--hit); color: var(--hit-soft); background: var(--hit-tint); animation: dropWarn 0.45s ease-in-out infinite; }
+  .letter-btn.just-dropped { animation: dropFall 0.5s ease-in both; }
+  #daily-tiles .tile.revealed.drop-hit-tile, #daily-result-tiles .tile.revealed.drop-hit-tile { background: var(--hit); border-color: var(--hit); color: var(--ink); }
+  @keyframes dropWarn { 0%, 100% { transform: translateX(0) rotate(0); } 25% { transform: translateX(-2px) rotate(-4deg); } 75% { transform: translateX(2px) rotate(4deg); } }
+  @keyframes dropFall { from { transform: translateY(0); opacity: 0.9; } to { transform: translateY(5px); opacity: 0.2; } }
+  @media (prefers-reduced-motion: reduce) { .letter-btn.drop-warn, .letter-btn.just-dropped { animation: none; } }
   @keyframes hintFadeIn { from { opacity: 0; } to { opacity: 1; } }
   .scoreboard { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
   .scoreboard th { color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.04em; }
@@ -1131,7 +1152,8 @@
       <li><strong>Take turns jabbing.</strong> Pick an opponent, throw a letter. A hit reveals every matching tile (blanks come one at a time) and you jab again; a miss passes the turn.</li>
       <li><strong>Win the fight.</strong> In Last Standing, survive with your word uncracked. In Points mode, score for every hit and cracked board.</li>
     </ol>
-    <p>Too busy for a full bout? The <strong>Daily Jab</strong> gives you one word and six jabs every day — keep your streak alive and share your result.</p>
+    <p><strong>Beat the bell.</strong> In the Daily Jab, pass-and-play and against JabBot you get three minutes on the clock, and letters drop off your keyboard as it runs — the unlikely ones early and fast, the likely ones late and loud. Jab before they go.</p>
+    <p>Too busy for a full bout? The <strong>Daily Jab</strong> gives you one word, six jabs and three minutes every day — keep your streak alive and share your result.</p>
   </div>
 
   <div class="card info-section">
@@ -1150,7 +1172,7 @@
     </div>
     <div class="faq-item">
       <h3>What is the Daily Jab?</h3>
-      <p>A free solo challenge: one secret word, six wrong guesses allowed, one new word every day. Build a streak and share your score.</p>
+      <p>A free solo challenge: one secret word, six wrong guesses allowed and three minutes on the clock, one new word every day. Letters drop off the keyboard as the clock runs. Build a streak and share your score.</p>
     </div>
     <div class="faq-item">
       <h3>Do I need to install an app?</h3>
@@ -1340,6 +1362,7 @@
     <span id="turn-name">Player 1</span>'s turn
     <span id="round-label" style="color:var(--muted);font-size:0.8rem;"></span>
     <span id="turn-timer-label" style="margin-left:8px;font-size:0.85rem;font-family:'Work Sans',sans-serif;"></span>
+    <span id="bank-label" class="bank-label"></span>
   </div>
   <div id="not-your-turn" aria-live="polite" style="display:none;text-align:center;font-size:0.85rem;color:var(--muted);margin-bottom:0.75rem;"></div>
   <div class="last-move-banner" id="last-move-banner" aria-live="polite" style="display:none;"></div>
@@ -1462,6 +1485,7 @@
     <h2 style="font-family:'Anton',sans-serif;text-transform:uppercase;letter-spacing:0.02em;color:var(--paper);margin-bottom:0.25rem;">Daily Jab</h2>
     <p style="color:var(--muted);font-size:0.8rem;margin-bottom:0.75rem;" id="daily-play-sub"></p>
     <div class="round-pips" id="daily-pips"></div>
+    <div class="bell-clock" id="daily-bell" aria-live="off"></div>
     <div class="tiles" id="daily-tiles" style="justify-content:center;"></div>
   </div>
   <div class="action-panel" id="daily-action-panel">
@@ -1616,8 +1640,10 @@ let heartbeatInterval = null;
 const COLORS = ['#5da9ff','#ff6fae','#7fe0a0','#c79bff','#ffce5c','#5cf0d0'];
 function mkPlayer(name, i) {
   return { name, word:'', tiles:[], score:0, eliminated:false,
-    color: COLORS[i % COLORS.length], wrongGuesses: new Set() };
+    color: COLORS[i % COLORS.length], wrongGuesses: new Set(),
+    clockUsed: 0, clockOn: false, timedOut: false };
 }
+function resetPlayerClock(p) { p.clockUsed = 0; p.clockOn = false; p.timedOut = false; }
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 function showScreen(id) {
@@ -2573,6 +2599,7 @@ async function submitWord() {
 // ── Play ──────────────────────────────────────────────────────────────────────
 function beginPlay() {
   if (currentRound === 0) currentRound = 1;
+  _jabInFlight = false; _matchShownDrops = {};
   _resultSaved = false;
   selectedTarget = null; selectedLetter = null;
   lastMove = null;
@@ -2645,6 +2672,7 @@ function activeIdx() {
 function isMyTurn() { return !isOnline || activeIdx() === myIndex; }
 
 function renderPlay() {
+  _jabInFlight = false;
   const ai = activeIdx();
   document.getElementById('turn-name').textContent = players[ai].name;
   document.getElementById('round-label').textContent =
@@ -2658,7 +2686,11 @@ function renderPlay() {
 
   // Last move banner
   const lmEl = document.getElementById('last-move-banner');
-  if (lastMove && lmEl && lastMove.result === 'timeout') {
+  if (lastMove && lmEl && lastMove.result === 'bell') {
+    lmEl.innerHTML = `<span class="lm-who" style="color:${safeColor(lastMove.guesserColor)}">${esc(lastMove.guesser)}</span>
+      <span class="lm-result-wrong">\u{1F514} out of time \u2014 knocked out${gameMode === 'points' ? ' for the round' : ''}</span>`;
+    lmEl.style.display = 'flex';
+  } else if (lastMove && lmEl && lastMove.result === 'timeout') {
     lmEl.innerHTML = `<span class="lm-who" style="color:${safeColor(lastMove.guesserColor)}">${esc(lastMove.guesser)}</span>
       <span class="lm-result-wrong">⏱ ran out of time — turn passed</span>`;
     lmEl.style.display = 'flex';
@@ -2694,8 +2726,9 @@ function renderPlay() {
     d.className = 'board';
     d.innerHTML = `<div class="board-header">
       <div class="board-name" style="color:${safeColor(p.color)}">${esc(p.name)}${isOnline&&p.name===myName?' (you)':''}</div>
-      <div class="board-status ${p.eliminated?'status-eliminated':'status-alive'}">${p.eliminated?'eliminated':'alive'}</div>
+      <div class="board-status ${p.eliminated?'status-eliminated':'status-alive'}">${p.timedOut?'out of time':p.eliminated?'eliminated':'alive'}</div>
       ${gameMode==='points'?`<div class="board-score">${p.score} pts</div>`:''}
+      ${!isOnline?`<div class="board-clock" id="bclock-${i}"></div>`:''}
     </div><div class="tiles" id="tiles-${i}"></div>`;
     if (isOnline && isHost && p.name !== myName && !p.eliminated) {
       const boot = document.createElement('button');
@@ -2766,6 +2799,7 @@ function renderPlay() {
   // Host (re)arms the turn timer whenever the board re-renders
   if (isOnline && isHost) armTurnTimer();
   renderTurnCountdown();
+  renderMatchClock();
 }
 
 function renderTargets() {
@@ -2789,14 +2823,25 @@ function renderLetterGrid() {
       else if (t.wrongGuesses && t.wrongGuesses.has(lo)) wrong.add(l);
     });
   }
+  // The Bell (same-device and JabBot): the active player's own pad shrinks
+  const clockP = (!isOnline && players.length) ? players[activeIdx()] : null;
+  const dropped = clockP ? bellDue(clockP.clockUsed / 1000) : [];
+  const warn = (clockP && clockP.clockOn) ? bellWarning(clockP.clockUsed / 1000) : [];
+  const shown = clockP ? (_matchShownDrops[clockP.name] || (_matchShownDrops[clockP.name] = new Set())) : null;
   letters.forEach(l => {
     const b = document.createElement('button');
     b.className = 'letter-btn';
     b.textContent = l;
+    const lo = l.toLowerCase();
     // Hits reveal every matching tile, so a correct letter is spent too
     if (correct.has(l)) { b.className += ' used-correct'; b.disabled = true; }
     else if (wrong.has(l)) { b.className += ' used-wrong'; b.disabled = true; }
-    else if (selectedLetter === l) b.className += ' selected';
+    else if (dropped.includes(lo)) {
+      b.className += ' dropped' + (shown.has(lo) ? '' : ' just-dropped'); b.disabled = true; b.title = 'Knocked off your pad';
+      if (selectedLetter === l) selectedLetter = null;
+    }
+    else if (selectedLetter === l) b.className += ' selected' + (warn.includes(lo) ? ' drop-warn' : '');
+    else if (warn.includes(lo)) { b.className += ' drop-warn'; b.title = 'About to drop'; }
     b.onclick = () => { if (b.disabled) return; selectedLetter = selectedLetter===l?null:l; renderLetterGrid(); };
     lg.appendChild(b);
   });
@@ -2811,11 +2856,77 @@ function renderLetterGrid() {
   }
   bb.onclick = () => { if (bb.disabled) return; selectedLetter = selectedLetter===' '?null:' '; renderLetterGrid(); };
   lg.appendChild(bb);
+  if (shown) dropped.forEach(l => shown.add(l));
 }
+
+// ── The Bell in matches: a chess clock per player (see BELL_SECONDS) ─────────
+let _jabInFlight = false;   // pauses the clock through a jab's reveal animation
+let _matchTickAt = 0;
+let _matchShownDrops = {};  // player name -> letters already shown as dropped
+let _matchWarnSig = '';
+function renderMatchClock() {
+  const bank = document.getElementById('bank-label');
+  if (!bank) return;
+  if (isOnline || !players.length || gamePhase !== 'play') { bank.textContent = ''; return; }
+  const ap = players[activeIdx()];
+  const left = BELL_SECONDS - ap.clockUsed / 1000;
+  bank.textContent = '\u23F1 ' + fmtClock(left) + (ap.clockOn ? '' : ' \u00b7 starts on first jab');
+  bank.className = 'bank-label' + (ap.clockOn && left <= 30 ? ' low' : '');
+  players.forEach((p, i) => {
+    const el = document.getElementById('bclock-' + i);
+    if (!el) return;
+    const l = BELL_SECONDS - p.clockUsed / 1000;
+    el.textContent = p.timedOut ? '' : '\u23F1 ' + fmtClock(l);
+    el.className = 'board-clock' + (!p.timedOut && p.clockUsed > 0 && l <= 30 ? ' low' : '');
+  });
+}
+function matchBellTick() {
+  const now = Date.now();
+  const dt = _matchTickAt ? Math.min(now - _matchTickAt, 5000) : 0;
+  _matchTickAt = now;
+  if (isOnline || gamePhase !== 'play' || !players.length || _jabInFlight) return;
+  const screen = document.getElementById('screen-play');
+  if (!screen || !screen.classList.contains('active')) return;
+  const ai = activeIdx();
+  const p = players[ai];
+  if (!p || p.eliminated || !p.clockOn) { renderMatchClock(); return; }
+  const before = bellDue(p.clockUsed / 1000).length;
+  p.clockUsed = Math.min(BELL_SECONDS * 1000, p.clockUsed + dt);
+  const sec = p.clockUsed / 1000;
+  if (sec >= BELL_SECONDS) { matchTimeOut(ai); return; }
+  if (!p.isBot) bellWarnSfx(p.name, sec);
+  const sig = p.name + ':' + bellWarning(sec).join('');
+  if (bellDue(sec).length !== before) {
+    if (!p.isBot) sfx('drop');
+    _matchWarnSig = sig; renderLetterGrid();
+  } else if (sig !== _matchWarnSig) { _matchWarnSig = sig; renderLetterGrid(); }
+  renderMatchClock();
+}
+function matchTimeOut(ai) {
+  const p = players[ai];
+  p.clockUsed = BELL_SECONDS * 1000;
+  p.timedOut = true;
+  p.eliminated = true;
+  if (renderPlayTimer) { clearTimeout(renderPlayTimer); renderPlayTimer = null; }
+  if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+  sfx('bell');
+  lastMove = { guesser: p.name, guesserColor: p.color, targetIdx: -1, tileIdxs: [], letter: null, result: 'bell', pts: 0, cracked: false };
+  selectedTarget = null; selectedLetter = null;
+  // activeIdx() skips eliminated players, so the turn passes on by itself.
+  const alive = players.filter(x => !x.eliminated).length;
+  checkRoundEnd();
+  if (alive > 1) renderPlay();
+  setFeedback('\u{1F514} ' + p.name + ' ran out of time!', 'wrong');
+}
+setInterval(() => { try { dailyBellTick(); matchBellTick(); } catch (e) {} }, 250);
 
 function makeGuess() {
   if (selectedTarget == null) { setFeedback('Pick a target first.','info'); return; }
   if (selectedLetter == null) { setFeedback('Pick a letter or blank.','info'); return; }
+  if (!isOnline && selectedLetter !== ' ' &&
+      bellDue(players[activeIdx()].clockUsed / 1000).includes(selectedLetter.toLowerCase())) {
+    selectedLetter = null; renderLetterGrid(); setFeedback('That letter dropped off your pad.', 'info'); return;
+  }
   if (isOnline && !isHost) {
     publish({ type:'guess', guesserIdx:myIndex, targetIdx:selectedTarget, letter:selectedLetter });
     selectedLetter = null; renderLetterGrid(); return;
@@ -2848,6 +2959,7 @@ function assignTilePoints(tiles) {
 }
 
 function processGuess(gi, ti, letter) {
+  if (!isOnline) { players[gi].clockOn = true; _jabInFlight = true; }
   const target = players[ti];
   const lc = letter.toLowerCase();
   if (!target.wrongGuesses) target.wrongGuesses = new Set();
@@ -3203,6 +3315,7 @@ function startNextRound() {
     p.word = '';
     p.tiles = [];
     p.wrongGuesses = new Set();
+    resetPlayerClock(p);
   });
   wordsIn = 0;
   if (isOnline) {
@@ -3248,7 +3361,7 @@ function showResults() {
     if (i===0) tr.className='winner';
     tr.innerHTML = `<td style="color:${safeColor(p.color)}">${esc(p.name)}</td>
       ${gameMode==='points'?`<td>${p.score} pts</td>`:''}
-      <td>${p.eliminated?'Eliminated':'Survived'}</td>`;
+      <td>${p.timedOut?'Out of time':p.eliminated?'Eliminated':'Survived'}</td>`;
     t.appendChild(tr);
   });
 
@@ -3304,7 +3417,7 @@ function resetForRematch() {
   stopTurnTimer();
   if (renderPlayTimer) { clearTimeout(renderPlayTimer); renderPlayTimer = null; }
   players = players.filter(p => !p.booted);
-  players.forEach((p, i) => { p.color = COLORS[i % COLORS.length]; p.score = 0; p.eliminated = false; p.word = ''; p.tiles = []; p.wrongGuesses = new Set(); });
+  players.forEach((p, i) => { p.color = COLORS[i % COLORS.length]; p.score = 0; p.eliminated = false; p.word = ''; p.tiles = []; p.wrongGuesses = new Set(); resetPlayerClock(p); });
   if (isOnline) myIndex = players.findIndex(p => p.name === myName);
 }
 
@@ -3379,7 +3492,8 @@ function botMove() {
   // matching tile, so revealed letters are spent — but blanks come one at a
   // time, so the blank stays playable until a blank guess misses.
   const order = 'etaoins rhdlucmfwypvbgkjqxz'.split('');
-  const pool = order.filter(ch => !missed(ch) && (ch === ' ' || !hasRevealed(ch)));
+  const gone = bellDue(bot.clockUsed / 1000);
+  const pool = order.filter(ch => !missed(ch) && !gone.includes(ch) && (ch === ' ' || !hasRevealed(ch)));
   if (pool.length === 0) return;
   // Mostly plays the best letter, sometimes a weaker one — beatable, not perfect.
   const pick = Math.random() < 0.7 ? pool[0]
@@ -3469,6 +3583,26 @@ function sfx(id) {
           g.gain.setValueAtTime(0.2, t);
           g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
           o.start(t); o.stop(t + 0.3);
+        });
+      },
+      drop: () => {
+        const o = c.createOscillator(), g = c.createGain();
+        o.connect(g); g.connect(c.destination);
+        o.type = 'triangle'; o.frequency.value = 220;
+        o.frequency.exponentialRampToValueAtTime(70, c.currentTime + 0.18);
+        g.gain.setValueAtTime(0.12, c.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.2);
+        o.start(); o.stop(c.currentTime + 0.2);
+      },
+      warn: () => {
+        [1320, 1320, 1320].forEach((f, i) => {
+          const o = c.createOscillator(), g = c.createGain();
+          o.connect(g); g.connect(c.destination);
+          o.type = 'square'; o.frequency.value = f;
+          const t = c.currentTime + i * 0.12;
+          g.gain.setValueAtTime(0.06, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+          o.start(t); o.stop(t + 0.05);
         });
       },
       punch: () => {
@@ -4368,6 +4502,130 @@ let dailyHintUsed = null;    // 'cut' | 'doubles' once chosen
 let dailyHintMsg = '';
 let dailyHintCut = new Set(); // letters struck out by the 'cut' angle
 
+// ── The Bell ──────────────────────────────────────────────────────────────────
+// Every Daily Jab and every same-device / JabBot match runs on a 3-minute
+// clock, and the keyboard shrinks while it runs. Each letter has a drop time:
+// the unlikely ones (X, J, Q, Z…) fall fast and early in a steady patter; the
+// likely ones (S, T, N, R, A…) go late, one big announced drop at a time, with
+// a few seconds of warning. E is the last letter standing — it goes with the
+// bell at 3:00.
+//   Daily Jab: the clock starts on your first jab and runs on real time
+//   (reloads and app switches don't pause it). A dropped letter that's in the
+//   word slips through your guard: its tiles flip open and it costs a jab. If
+//   a drop opens the last hidden tile, the clock cracked it, not you: a loss.
+//   At the bell, anything still hidden is a loss.
+//   Matches: a chess clock — each player has their own 3 minutes, running only
+//   on their turn (from their first jab), and letters drop off their own pad.
+//   An empty clock knocks them out (for the round, in Points mode).
+// The order is how often each letter appears in the Daily Jab word pools,
+// rarest first (computed once from those lists; kept fixed so the schedule
+// never shifts when words are appended).
+const BELL_SECONDS = 180;
+const BELL_FROM = '2026-12-07';          // Daily Jab days on or after this are timed (local date)
+const BELL_ORDER = 'xjqzvfwykgbhmpdusctlniorae'.split('');
+const BELL_LOUD_FROM = BELL_ORDER.indexOf('s'); // from here on, drops are announced
+const BELL_WARN_S = 5;
+const BELL_DROP_AT = {};
+BELL_ORDER.forEach((l, i) => {
+  BELL_DROP_AT[l] = i === BELL_ORDER.length - 1 ? BELL_SECONDS
+    : Math.round((12 + 168 * Math.pow(i / (BELL_ORDER.length - 1), 1.35)) * 10) / 10;
+});
+// Letters that have dropped by `sec` seconds on the clock (E never "drops": it
+// goes with the bell, which ends the round).
+function bellDue(sec) { return BELL_ORDER.filter(l => BELL_DROP_AT[l] < BELL_SECONDS && BELL_DROP_AT[l] <= sec); }
+// Announced letters about to drop.
+function bellWarning(sec) {
+  return BELL_ORDER.filter((l, i) => i >= BELL_LOUD_FROM && BELL_DROP_AT[l] < BELL_SECONDS &&
+    BELL_DROP_AT[l] > sec && BELL_DROP_AT[l] - sec <= BELL_WARN_S);
+}
+function fmtClock(sec) {
+  const s = Math.max(0, Math.ceil(sec));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+const _bellWarned = new Set(); // "who:letter" — warning sound plays once per drop
+function bellWarnSfx(who, sec) {
+  bellWarning(sec).forEach(l => {
+    const k = who + ':' + l;
+    if (!_bellWarned.has(k)) { _bellWarned.add(k); sfx('warn'); }
+  });
+}
+
+// ── Daily Jab on the clock ──
+let dailyTimed = false;          // this round's day is on/after BELL_FROM
+let dailyClockStart = 0;         // epoch ms of the first jab; 0 = not started
+let dailyDropped = new Set();    // letters knocked off the pad
+let dailyDropHits = new Set();   // dropped letters that were in the word (cost a jab)
+let dailyEndReason = '';         // '' | 'bell' | 'clock' | 'jabs'
+let _dailyShownDrops = new Set();
+function dailySecs() { return dailyClockStart ? (Date.now() - dailyClockStart) / 1000 : 0; }
+
+function renderDailyClock() {
+  const el = document.getElementById('daily-bell');
+  if (!el) return;
+  if (!dailyTimed) { el.innerHTML = ''; el.className = 'bell-clock'; return; }
+  const left = dailyClockStart ? BELL_SECONDS - dailySecs() : BELL_SECONDS;
+  const pct = Math.max(0, Math.min(100, left / BELL_SECONDS * 100));
+  el.className = 'bell-clock' + (dailyClockStart && left <= 30 ? ' low' : '');
+  el.innerHTML = '<div class="bell-time">\u23F1 ' + fmtClock(left) + '</div>' +
+    '<div class="bell-bar"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+    (dailyClockStart ? '' : '<div class="bell-note">The clock starts on your first jab. Letters drop off as it runs.</div>');
+}
+
+// Knock one letter off the pad. Returns true if that ended the round.
+function dailyDropLetter(l, quiet) {
+  dailyDropped.add(l);
+  const spent = dailyWrong.has(l) || dailyTiles.some(t => t.char.toLowerCase() === l && t.revealed);
+  if (!spent) {
+    if (dailyTiles.some(t => t.char.toLowerCase() === l)) {
+      dailyTiles.forEach(t => { if (t.char.toLowerCase() === l) t.revealed = true; });
+      dailyDropHits.add(l);
+      dailyRoundsLeft--;
+      if (!quiet) {
+        sfx('wrong');
+        setFeedbackEl('daily-feedback', 'Too slow \u2014 ' + l.toUpperCase() + ' slipped through your guard. \u22121 jab.', 'wrong');
+      }
+    } else if (!quiet) sfx('drop');
+  }
+  saveDailyProgress();
+  if (dailyRoundsLeft <= 0) { endDailyOnClock('jabs', quiet); return true; }
+  if (dailyTiles.every(t => t.revealed)) { endDailyOnClock('clock', quiet); return true; }
+  return false;
+}
+function endDailyOnClock(reason, quiet) {
+  dailyDone = true;
+  dailyEndReason = reason;
+  saveDailyProgress();
+  sfx(reason === 'bell' ? 'bell' : 'eliminated');
+  renderDailyPlay();
+  setTimeout(() => finishDaily(false), quiet ? 0 : 900);
+}
+// Apply everything the clock has done up to now. Returns true if the round ended.
+function dailyCatchUp(quiet) {
+  if (!dailyTimed || !dailyClockStart || dailyDone) return false;
+  const sec = dailySecs();
+  for (const l of bellDue(sec)) {
+    if (!dailyDropped.has(l) && dailyDropLetter(l, quiet)) return true;
+  }
+  if (sec >= BELL_SECONDS) { endDailyOnClock('bell', quiet); return true; }
+  return false;
+}
+let _dailyWarnSig = '';
+function dailyBellTick() {
+  if (!dailyTimed || dailyDone) return;
+  const screen = document.getElementById('screen-daily-play');
+  if (!screen || !screen.classList.contains('active')) return;
+  if (!dailyClockStart) return;
+  const before = dailyDropped.size;
+  if (dailyCatchUp(false)) return;
+  const sec = dailySecs();
+  bellWarnSfx('daily', sec);
+  const sig = bellWarning(sec).join('');
+  if (dailyDropped.size !== before || sig !== _dailyWarnSig) {
+    _dailyWarnSig = sig;
+    renderDailyPlay();
+  } else renderDailyClock();
+}
+
 // ── Round in progress ─────────────────────────────────────────────────────────
 // Saved after every jab and hint, so closing the tab or backing out and coming
 // back resumes the same round — it never deals a fresh six jabs.
@@ -4378,7 +4636,8 @@ function saveDailyProgress() {
     date: dailyPlayDate, word: dailyTiles.map(t => t.char).join(''),
     found: [...new Set(dailyTiles.filter(t => t.revealed).map(t => t.char.toLowerCase()))],
     wrong: [...dailyWrong], roundsLeft: dailyRoundsLeft,
-    hintUsed: dailyHintUsed, hintMsg: dailyHintMsg, hintCut: [...dailyHintCut]
+    hintUsed: dailyHintUsed, hintMsg: dailyHintMsg, hintCut: [...dailyHintCut],
+    clockStart: dailyClockStart, dropped: [...dailyDropped], dropHits: [...dailyDropHits], endReason: dailyEndReason
   };
   _memProgress = p;
   try { localStorage.setItem(DAILY_PROGRESS_KEY, JSON.stringify(p)); } catch(e) {}
@@ -4434,7 +4693,7 @@ function useDailyHint(angle) {
   if (dailyDone || dailyHintUsed || dailyRoundsLeft !== 1) return;
   if (angle === 'cut') {
     const inWord = new Set(dailyTiles.map(t => t.char.toLowerCase()));
-    const dead = 'abcdefghijklmnopqrstuvwxyz'.split('').filter(l => !inWord.has(l) && !dailyWrong.has(l));
+    const dead = 'abcdefghijklmnopqrstuvwxyz'.split('').filter(l => !inWord.has(l) && !dailyWrong.has(l) && !dailyDropped.has(l));
     // Random pick so it isn't the same three for everyone; fine to differ per player.
     for (let i = dead.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [dead[i], dead[j]] = [dead[j], dead[i]]; }
     const cut = dead.slice(0, 3);
@@ -4527,7 +4786,10 @@ function renderDailyHomeBadge() {
     subEl.textContent = state.lastResult === 'win' ? "Cracked today's word. Come back tomorrow." : "Today's jab is done. Come back tomorrow.";
   } else if (loadDailyProgress(todayStr(), getDailyWord())) {
     const p = loadDailyProgress(todayStr(), getDailyWord());
-    subEl.textContent = 'Round in progress — ' + p.roundsLeft + ' jab' + (p.roundsLeft === 1 ? '' : 's') + ' left. Finish the fight.';
+    const left = p.clockStart ? BELL_SECONDS - (Date.now() - p.clockStart) / 1000 : 0;
+    subEl.textContent = p.clockStart && left <= 0 ? 'The bell has rung — tap to see how it ended.'
+      : 'Round in progress — ' + p.roundsLeft + ' jab' + (p.roundsLeft === 1 ? '' : 's') + ' left' +
+        (p.clockStart ? ', ' + fmtClock(left) + ' on the clock.' : '. Finish the fight.');
   } else if (!storageWorks() && !getIdentity()) {
     subEl.textContent = "This browser isn't saving data between visits — sign in above so your streak is kept for you.";
   } else if (holiday && holiday.word && DAILY_WORD_PINS[todayStr()]) {
@@ -4535,7 +4797,7 @@ function renderDailyHomeBadge() {
   } else if (new Date().getDay() === 0) {
     subEl.textContent = '💥 Hard Word Sunday — today’s jab is tougher than usual.';
   } else {
-    subEl.textContent = 'One word. Six jabs. Today’s fight.';
+    subEl.textContent = todayStr() >= BELL_FROM ? 'One word. Six jabs. Three minutes.' : 'One word. Six jabs. Today’s fight.';
   }
 }
 
@@ -4572,14 +4834,24 @@ async function openDailyJab() {
   dailyHintUsed = saved ? saved.hintUsed : null;
   dailyHintMsg = saved ? saved.hintMsg : '';
   dailyHintCut = new Set(saved ? saved.hintCut : []);
+  dailyTimed = today >= BELL_FROM;
+  dailyClockStart = (saved && saved.clockStart) || 0;
+  dailyDropped = new Set(saved && saved.dropped ? saved.dropped : []);
+  dailyDropHits = new Set(saved && saved.dropHits ? saved.dropHits : []);
+  dailyEndReason = (saved && saved.endReason) || '';
+  _dailyShownDrops = new Set(dailyDropped);
+  _dailyWarnSig = '';
   showScreen('screen-daily-play');
   renderDailyPlay();
   // Closed in the split second between the final jab and the result screen
-  if (saved && (dailyRoundsLeft <= 0 || dailyTiles.every(t => t.revealed))) {
+  if (saved && (dailyEndReason || dailyRoundsLeft <= 0 || dailyTiles.every(t => t.revealed))) {
     dailyDone = true;
-    finishDaily(dailyRoundsLeft > 0);
+    finishDaily(!dailyEndReason && dailyRoundsLeft > 0);
     return;
   }
+  // The clock kept running while they were away: settle what it did.
+  if (dailyCatchUp(true)) return;
+  renderDailyPlay();
   if (saved) setFeedbackEl('daily-feedback', 'Picking up where you left off.', 'info');
 }
 
@@ -4604,10 +4876,12 @@ function renderDailyPlay() {
     el.className = t.revealed ? 'tile revealed' : 'tile hidden';
     const g = t.revealed ? undefined : dbl[t.char.toLowerCase()];
     if (g !== undefined) { el.className += ' dbl dbl-' + (g % 4); el.setAttribute('aria-label', 'repeat group ' + (g + 1)); }
+    if (t.revealed && dailyDropHits.has(t.char.toLowerCase())) el.className += ' drop-hit-tile';
     el.textContent = t.revealed ? t.char.toUpperCase() : '?';
     tilesEl.appendChild(el);
   });
 
+  renderDailyClock();
   renderDailyLetterGrid();
   renderDailyHint();
 }
@@ -4615,6 +4889,7 @@ function renderDailyPlay() {
 function renderDailyLetterGrid() {
   const lg = document.getElementById('daily-letters');
   lg.innerHTML = '';
+  const warn = (dailyTimed && dailyClockStart && !dailyDone) ? bellWarning(dailySecs()) : [];
   'QWERTYUIOPASDFGHJKLZXCVBNM'.split('').forEach(l => {
     const lo = l.toLowerCase();
     const correct = dailyTiles.some(t => t.char.toLowerCase()===lo && t.revealed);
@@ -4622,19 +4897,31 @@ function renderDailyLetterGrid() {
     const b = document.createElement('button');
     b.className = 'letter-btn';
     b.textContent = l;
-    if (correct) { b.className += ' used-correct'; b.disabled = true; }
+    if (dailyDropHits.has(lo)) { b.className += ' drop-hit'; b.disabled = true; b.title = 'Dropped — it was in there'; }
+    else if (correct) { b.className += ' used-correct'; b.disabled = true; }
     else if (wrong) { b.className += ' used-wrong'; b.disabled = true; }
-    else if (dailyDone) { b.disabled = true; }
+    else if (dailyDropped.has(lo)) {
+      b.className += ' dropped' + (_dailyShownDrops.has(lo) ? '' : ' just-dropped');
+      b.disabled = true; b.title = 'Knocked off the pad';
+    }
+    else if (warn.includes(lo)) { b.className += ' drop-warn'; b.title = 'About to drop'; }
+    if (dailyDone) { b.disabled = true; }
     if (!correct && !wrong && dailyHintCut.has(lo)) { b.className += ' hint-cut'; b.title = 'Your corner says no'; }
     b.onclick = () => guessDailyLetter(l);
     lg.appendChild(b);
   });
+  dailyDropped.forEach(l => _dailyShownDrops.add(l));
 }
 
 function guessDailyLetter(letter) {
   if (dailyDone) return;
   const lo = letter.toLowerCase();
   if (dailyWrong.has(lo) || dailyTiles.some(t => t.char.toLowerCase()===lo && t.revealed)) return;
+  if (dailyTimed) {
+    if (!dailyClockStart) dailyClockStart = Date.now();
+    else if (dailyCatchUp(false)) return;   // the clock got there first
+    if (dailyDropped.has(lo)) { renderDailyPlay(); return; }
+  }
 
   let found = false;
   dailyTiles.forEach(t => { if (t.char.toLowerCase() === lo) { t.revealed = true; found = true; } });
@@ -4681,6 +4968,8 @@ function finishDaily(won) {
   state.lastResult = won ? 'win' : 'lose';
   state.lastRoundsLeft = dailyRoundsLeft;
   state.lastHint = !!dailyHintUsed;
+  state.lastEnd = won ? '' : dailyEndReason;
+  state.lastSecs = (dailyTimed && dailyClockStart) ? Math.min(BELL_SECONDS, Math.round(dailySecs())) : null;
   saveDailyState(state);
   clearDailyProgress();
   // Queued before anything else, so the result survives a failed upload, a
@@ -4710,8 +4999,14 @@ function showDailyResultScreen(won, word, roundsLeft, state) {
   document.getElementById('daily-result-sub').textContent = sundayTag + (perfect
     ? 'Cracked it without a single wrong jab.'
     : won
-      ? ('Cracked it with ' + roundsLeft + ' jab' + (roundsLeft===1?'':'s') + ' to spare.')
-      : ('Today’s word was ' + word.toUpperCase() + '.'));
+      ? ('Cracked it with ' + roundsLeft + ' jab' + (roundsLeft===1?'':'s') + ' to spare' +
+         (state.lastSecs ? ', in ' + fmtClock(state.lastSecs) : '') + '.')
+      : ((state.lastEnd === 'bell' ? 'The bell rang. '
+          : state.lastEnd === 'clock' ? 'The clock cracked it before you did. '
+          : state.lastEnd === 'jabs' ? 'Too slow \u2014 the clock took your last jab. ' : '') +
+         'Today’s word was ' + word.toUpperCase() + '.'));
+  if (perfect && state.lastSecs) document.getElementById('daily-result-sub').textContent =
+    sundayTag + 'Cracked it without a single wrong jab, in ' + fmtClock(state.lastSecs) + '.';
 
   const tilesEl = document.getElementById('daily-result-tiles');
   tilesEl.innerHTML = '';

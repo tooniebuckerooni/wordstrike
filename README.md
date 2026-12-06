@@ -34,6 +34,26 @@ Everything lives next to `getDailyWord()` in `index.html`. The rules that matter
 tally: `GET https://wordjab-api.dustinramsbottom.workers.dev/daystats` returns
 won/lost counts per day (signed-in players only).
 
+## The Bell (timing)
+
+Daily Jab, same-device and JabBot games run on a 3-minute clock, and letters
+drop off the keyboard as it runs. Everything lives next to `BELL_SECONDS` in
+`index.html`.
+
+- **Drop order** is `BELL_ORDER`: letters by how often they appear in the Daily
+  Jab pools, rarest first. Rare letters fall fast and early (X at 0:12); from
+  `BELL_LOUD_FROM` (S) on, each drop gets a 5-second shaking warning. E goes
+  with the bell at 3:00. `BELL_DROP_AT` holds each letter's time.
+- **Daily Jab** is timed from `BELL_FROM` (local date). The clock starts on the
+  first jab and runs on wall-clock time (saved in the round-in-progress, so
+  reloads don't pause it). A dropped letter that's in the word reveals its
+  tiles and costs a jab; a drop that opens the last tile, or the bell, is a
+  loss. Flawless is unchanged (no wrong jabs and no drop costs).
+- **Matches** use a chess clock: each player has 3:00, running only on their
+  turn once they've thrown their first jab, and letters drop off their own pad.
+  An empty clock knocks them out (for the round in Points mode). Online games
+  are untouched; they keep the optional host turn timer.
+
 ## Holiday nods
 
 `HOLIDAYS` in `index.html` is a small date table: a line under the logo, a tint
