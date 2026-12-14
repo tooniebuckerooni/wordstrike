@@ -192,13 +192,17 @@
   .letter-btn {
     grid-column: span 2; height: 46px; min-width: 0; padding: 0; border-radius: 8px; font-size: 1.05rem; font-weight: 700;
     font-family: inherit; cursor: pointer; border: 1.5px solid var(--line); background: var(--surface-raised); color: var(--paper);
-    transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.08s;
+    transition: background 0.15s, border-color 0.15s, color 0.15s, filter 0.08s;
     -webkit-tap-highlight-color: transparent; touch-action: manipulation;
   }
   .letter-btn:nth-child(11) { grid-column: 2 / span 2; }
   .letter-btn:nth-child(20) { grid-column: 4 / span 2; }
-  .letter-btn:not(:disabled):active { transform: scale(0.94); }
-  .letter-btn:not(:disabled):hover { border-color: var(--muted); }
+  /* Pressed look changes colour only, never size: a key that shrinks under
+     the finger can move out from under it, and the tap is lost. */
+  .letter-btn:not(:disabled):active { filter: brightness(1.25); }
+  /* Hover only where there is a real pointer. On phones a :hover state sticks
+     to whatever was tapped last, which can swallow the next tap on iOS. */
+  @media (hover: hover) { .letter-btn:not(:disabled):hover { border-color: var(--muted); } }
   .letter-grid .blank-btn { grid-column: 1 / -1; }
   .letter-btn.used-correct:disabled { opacity: 1; }
   .letter-btn.selected { border-color: var(--jab); background: var(--jab-tint); color: var(--jab-soft); }
@@ -4626,6 +4630,19 @@ function renderDailyLetterGrid() {
     else if (wrong) { b.className += ' used-wrong'; b.disabled = true; }
     else if (dailyDone) { b.disabled = true; }
     if (!correct && !wrong && dailyHintCut.has(lo)) { b.className += ' hint-cut'; b.title = 'Your corner says no'; }
+    // Touch and pen throw the letter as the finger lifts, rather than waiting
+    // for the browser's own click. The whole pad is rebuilt after every
+    // guess, and a phone can drop that click (the key under the finger was
+    // just replaced, or a sticky hover ate it), so some letters needed a
+    // second tap. A touch pointer stays captured by the key it pressed, so
+    // this fires even if the finger drifts; a scroll sends pointercancel
+    // instead, so swiping over the pad throws nothing. The click handler
+    // stays for mouse and keyboard, and guessDailyLetter ignores a letter
+    // that's already been thrown, so a late click can't count twice.
+    b.addEventListener('pointerup', e => {
+      if (e.pointerType === 'mouse' || b.disabled) return;
+      guessDailyLetter(l);
+    });
     b.onclick = () => guessDailyLetter(l);
     lg.appendChild(b);
   });
