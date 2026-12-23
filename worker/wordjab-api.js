@@ -779,6 +779,26 @@ async function setPassword(rec, password) {
   rec.recoveryHash = await hashRecovery(rec.recoverySalt, password);
 }
 
+// Owner-issued one-time password resets. WordJab names have no email, so a
+// player locked out on every device can only be let back in from here.
+// Each entry is { salt, hash, until } for a temporary password (hashed the
+// same way as recoveryHash; the plaintext is never committed). The first
+// sign-in attempt on that name before `until` swaps the temporary password
+// in, once: `resetApplied` remembers the salt, so a password the player sets
+// afterwards is never overwritten. Expired entries do nothing. Remove an
+// entry once it has been used or has expired.
+const PENDING_RESETS = {
+};
+function applyPendingReset(rec, nl) {
+  const r = PENDING_RESETS[nl];
+  if (!rec || !r || Date.now() > r.until || rec.resetApplied === r.salt) return false;
+  rec.recoverySalt = r.salt;
+  rec.recoveryHash = r.hash;
+  rec.resetApplied = r.salt;
+  rec.recoveryFails = 0;
+  return true;
+}
+
 // Checks a password against a record, throttled per name against guessing.
 // Returns null on success, else { status, error }. Mutates rec's fail counters
 // (caller saves).
@@ -861,9 +881,10 @@ export default {
             return send({ ok: true, existing: true, name: existing.name, streak: existing.streak || 0, best: existing.best || 0, hasRecovery: !!existing.recoveryHash, profile: profile(existing, today) });
           }
           if (!password) return send({ ok: false, error: 'That name is taken.', hasPassword: !!existing.recoveryHash }, 409);
+          const reset = applyPendingReset(existing, nl);
           const bad = await checkPassword(existing, password);
           if (bad) {
-            if (bad.status === 403) await saveId(env, nl, existing);
+            if (bad.status === 403 || reset) await saveId(env, nl, existing);
             return send({ ok: false, error: bad.error, hasPassword: !!existing.recoveryHash }, bad.status);
           }
           addSecret(existing, secret);
@@ -905,10 +926,11 @@ export default {
         const nl = name.toLowerCase();
         const rec = await loadId(env, nl);
         if (!rec) return send({ ok: false, error: 'No player with that name.' }, 404);
+        const reset = applyPendingReset(rec, nl);
         if (!rec.recoveryHash) return send({ ok: false, error: 'No password set for this name.' }, 404);
         const bad = await checkPassword(rec, password);
         if (bad) {
-          if (bad.status === 403) await saveId(env, nl, rec);
+          if (bad.status === 403 || reset) await saveId(env, nl, rec);
           return send({ ok: false, error: bad.error }, bad.status);
         }
         addSecret(rec, secret);
