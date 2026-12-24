@@ -788,6 +788,7 @@ async function setPassword(rec, password) {
 // afterwards is never overwritten. Expired entries do nothing. Remove an
 // entry once it has been used or has expired.
 const PENDING_RESETS = {
+  'ma': { salt: '2c8f5a6f7713e4a7', hash: 'b495fb85cabf57780f06b97f1d8e8c57054ac2c9f1f997f09dfae04c2071e395', until: 1798244977894 },
 };
 function applyPendingReset(rec, nl) {
   const r = PENDING_RESETS[nl];
