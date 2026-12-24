@@ -788,7 +788,7 @@ async function setPassword(rec, password) {
 // afterwards is never overwritten. Expired entries do nothing. Remove an
 // entry once it has been used or has expired.
 const PENDING_RESETS = {
-  'ma': { salt: '2c8f5a6f7713e4a7', hash: 'b495fb85cabf57780f06b97f1d8e8c57054ac2c9f1f997f09dfae04c2071e395', until: 1798244977894 },
+  'ma': { salt: 'eb9b12c272bf819d', hash: '9660c08578c85076ccaf1e936b0a5e7c7679284eb0fb663da7e4ed5c4943eeb9', until: 1798677016782 },
 };
 function applyPendingReset(rec, nl) {
   const r = PENDING_RESETS[nl];
@@ -798,6 +798,14 @@ function applyPendingReset(rec, nl) {
   rec.resetApplied = r.salt;
   rec.recoveryFails = 0;
   return true;
+}
+
+// Constant-time string compare, so the admin token can't be guessed by timing.
+function sameText(a, b) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
 }
 
 // Checks a password against a record, throttled per name against guessing.
@@ -938,6 +946,32 @@ export default {
         await saveId(env, nl, rec);
         const today = clientDay(b) ?? serverDay();
         return send({ ok: true, name: rec.name, streak: rec.streak || 0, best: rec.best || 0, profile: profile(rec, today) });
+      }
+
+      // Owner reset for any name, for a player locked out on every device.
+      // Off unless the ADMIN_TOKEN secret is set on the Worker. Call it with
+      //   curl -X POST https://wordjab-api.dustinramsbottom.workers.dev/admin/reset \
+      //     -H "Authorization: Bearer <ADMIN_TOKEN>" -H "Content-Type: application/json" \
+      //     -d '{"name":"Ma","password":"new-password"}'
+      // Sets a new password (the player keeps their streak and devices). They
+      // sign in with it and can change it from the account card.
+      if (url.pathname === '/admin/reset' && request.method === 'POST') {
+        if (!env.ADMIN_TOKEN) return send({ ok: false, error: 'not found' }, 404);
+        const auth = request.headers.get('Authorization') || '';
+        const given = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+        if (!sameText(given, env.ADMIN_TOKEN)) return send({ ok: false, error: 'forbidden' }, 403);
+        const b = await request.json();
+        const name = clean(b.name, 16).trim();
+        const password = clean(b.password, 32).trim();
+        if (password.length < 4) return send({ ok: false, error: 'Password must be at least 4 characters.' }, 400);
+        const nl = name.toLowerCase();
+        const rec = await loadId(env, nl);
+        if (!rec) return send({ ok: false, error: 'No player with that name.' }, 404);
+        await setPassword(rec, password);
+        rec.recoveryFails = 0;
+        rec.recoveryFailAt = 0;
+        await saveId(env, nl, rec);
+        return send({ ok: true, name: rec.name });
       }
 
       // Set or change the password, proven by a signed-in device.
