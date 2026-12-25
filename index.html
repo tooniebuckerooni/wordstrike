@@ -604,6 +604,8 @@
   }
   .site-footer a { color: var(--muted-2); text-decoration: none; }
   .site-footer a:hover { color: var(--jab-soft); }
+  .family-postgame { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top: 0.75rem; line-height: 1.6; }
+  .family-postgame a { color: var(--jab-soft); text-decoration: none; display: inline-block; padding: 6px 0; }
 
   .lounge-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 0.5px solid var(--line); font-size: 0.85rem; }
   .lounge-row:last-child { border-bottom: none; }
@@ -1169,7 +1171,10 @@
 
   <footer class="site-footer">
     <strong>WordJab</strong> — the free multiplayer word battle game. Guess letters, crack secret words, be the last one standing.<br>
-    Play online with friends or pass-and-play on one device · New Daily Jab puzzle every day
+    Play online with friends or pass-and-play on one device · New Daily Jab puzzle every day<br>
+    <!-- fce:family -->
+    More from the Fat City family: <a href="https://www.fatcityentertainment.com/triv101/surveys.html" target="_blank" rel="noopener">Triv 101</a> · <a href="https://bingocardgenerator.online/" target="_blank" rel="noopener">Bingo Card Generator</a> · <a href="https://www.fatcityentertainment.com/" target="_blank" rel="noopener">Fat City Entertainment</a>
+    <!-- /fce:family -->
   </footer>
 </div>
 
@@ -1395,6 +1400,9 @@
   <div id="results-guest-msg" style="display:none;text-align:center;font-size:0.8rem;color:var(--muted);margin-top:0.5rem;">
     If the host starts a rematch, you'll jump straight back into the lobby.
   </div>
+  <!-- fce:family -->
+  <p class="family-postgame">Hosting a game night? <a href="https://www.fatcityentertainment.com/" target="_blank" rel="noopener">Grab a trivia or music bingo pack</a> or <a href="https://www.fatcityentertainment.com/triv101/surveys.html" target="_blank" rel="noopener">answer a Triv 101 question</a>.</p>
+  <!-- /fce:family -->
   <div class="donate-results" id="results-donate-strip" style="display:none;">
     <a id="results-donate-btn" href="#" target="_blank" rel="noopener">
       <span style="font-size:14px;" aria-hidden="true">🍺</span> enjoyed WordJab? buy the dev a beer · $5
@@ -3578,6 +3586,20 @@ const SPONSORED_MESSAGES = [
     msg: "Host the perfect game night with TV Themes Music Bingo — download & play instantly! 🎶",
     link: "https://www.fatcityentertainment.com/store/c11/musicdoboff",
     linkText: "fatcityentertainment.com →"
+  },
+  {
+    sponsor: "Fat City Entertainment",
+    img: "fatcity-sponsor.png",
+    msg: "Got a trivia question nobody can answer? Ask it on Triv 101 and it could land in a real bar trivia round. 🧠",
+    link: "https://www.fatcityentertainment.com/triv101/surveys.html",
+    linkText: "Answer a Triv 101 question →"
+  },
+  {
+    sponsor: "Fat City Entertainment",
+    img: "fatcity-sponsor.png",
+    msg: "Running bingo at work or school? Make your own printable cards free. 🎲",
+    link: "https://bingocardgenerator.online/",
+    linkText: "bingocardgenerator.online →"
   },
   {
     sponsor: null,
