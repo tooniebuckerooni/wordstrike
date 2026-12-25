@@ -434,6 +434,30 @@
     background: var(--jab-tint); color: var(--jab-soft); flex-shrink: 0; text-transform: uppercase; font-weight: 700; }
   .feed-date { font-size: 0.68rem; color: var(--muted); margin-left: auto; white-space: nowrap; }
   .feed-sub { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+  /* House ads (our own products). .house-big after matches, .house-row in lists. */
+  .house-ad { display: flex; gap: 12px; align-items: center; text-decoration: none; color: var(--paper);
+    border-radius: 12px; padding: 12px; margin: 8px 0; position: relative;
+    background: linear-gradient(135deg, var(--ha-bg1), var(--ha-bg2)); box-shadow: inset 0 0 0 1.5px var(--ha-edge), 0 6px 18px rgba(0,0,0,.35);
+    transition: transform .15s ease, box-shadow .15s ease; }
+  .house-ad:hover, .house-ad:focus-visible { transform: translateY(-2px); box-shadow: inset 0 0 0 2px var(--ha-acc), 0 10px 24px rgba(0,0,0,.45); }
+  .house-ad:focus-visible { outline: 3px solid var(--ha-acc); outline-offset: 2px; }
+  .house-ad.tone-gold { --ha-bg1: #3a2a05; --ha-bg2: #22182f; --ha-edge: #7a5a12; --ha-acc: #ffb627; }
+  .house-ad.tone-pink { --ha-bg1: #3d0d2a; --ha-bg2: #22182f; --ha-edge: #7a2457; --ha-acc: #ff5ca8; }
+  .house-ad.tone-teal { --ha-bg1: #06333a; --ha-bg2: #22182f; --ha-edge: #15707a; --ha-acc: #3cd6e0; }
+  .ha-mark { flex: none; width: 52px; height: 52px; border-radius: 10px; display: grid; place-items: center;
+    background: var(--ha-acc); color: #150f22; font: 1.05rem/1 'Anton', sans-serif; letter-spacing: .02em; }
+  .ha-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; text-align: left; }
+  .ha-tag { font-size: .66rem; color: var(--ha-acc); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+  .ha-title { font: 1rem/1.15 'Anton', sans-serif; text-transform: uppercase; letter-spacing: .02em; }
+  .ha-msg { font-size: .78rem; color: #cfc6e2; line-height: 1.35; }
+  .ha-cta { align-self: flex-start; margin-top: 6px; font-size: .78rem; font-weight: 700; color: #150f22;
+    background: var(--ha-acc); padding: 6px 12px; border-radius: 999px; }
+  .house-big { padding: 16px; gap: 14px; margin: 12px 0; }
+  .house-big .ha-mark { width: 72px; height: 72px; font-size: 1.4rem; border-radius: 14px; }
+  .house-big .ha-title { font-size: 1.25rem; }
+  .house-big .ha-msg { font-size: .86rem; }
+  .house-big .ha-cta { font-size: .86rem; padding: 8px 16px; min-height: 36px; display: inline-flex; align-items: center; }
+  @media (prefers-reduced-motion: reduce) { .house-ad { transition: none; } .house-ad:hover { transform: none; } }
   .feed-sponsored { background: #1a1f0a; border: 0.5px solid #3d4a1a; border-radius: 6px;
     padding: 8px 10px; margin: 6px 0; display: flex; gap: 10px; align-items: flex-start; }
   .feed-sponsored .sp-img { width: 56px; height: 56px; border-radius: 6px; object-fit: cover; flex-shrink: 0; }
@@ -713,7 +737,8 @@
 </div>
 <script>
 (function () {
-  var KEY = 'wj_intro_v1';
+  // v2 = the January 2027 relaunch: everyone sees the Lost Focus Studio intro, then this one, once more.
+  var KEY = 'wj_intro_v2';
   var el = document.getElementById('wj-intro');
   // Show once per browser. New and returning players alike get it, because the flag is new.
   var show = false;
@@ -721,7 +746,8 @@
     var q = new URLSearchParams(location.search);
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var invited = q.has('join') || q.has('corr');
-    show = !reduce && !invited && !!el.animate && localStorage.getItem(KEY) !== '1';
+    var replay = location.hash === '#intro'; // wordjab.io/#intro plays both intros again
+    show = !reduce && !invited && !!el.animate && (replay || localStorage.getItem(KEY) !== '1');
     if (show) localStorage.setItem(KEY, '1'); // set up front so a reload mid-intro doesn't replay it
   } catch (e) { show = false; } // no storage = can't promise "once", so don't show
   if (!show) { el.remove(); return; }
@@ -758,6 +784,7 @@
   }
   el.addEventListener('click', finish);
   document.addEventListener('keydown', function onKey(e) {
+    if (document.querySelector('.lfi')) return; // that key skipped the studio intro, not this one
     if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { finish(); document.removeEventListener('keydown', onKey); }
   });
 
@@ -842,11 +869,19 @@
     finish();
   }
 
-  // Start once the display fonts are in, but never wait more than a second.
+  // Lost Focus Studio plays first (3D, ~4s, tap skips), then this intro.
+  // If the studio intro can't load (offline, no WebGL), WordJab's intro just starts.
   var started = false;
   function go() { if (!started) { started = true; play().catch(finish); } }
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(go);
-  setTimeout(go, 1000);
+  function goWhenFontsReady() {
+    if (done) return;
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(go);
+    setTimeout(go, 1000);
+  }
+  import('./lostfocus/lostfocus-intro.js')
+    .then(function (m) { return m.playLostFocusIntro(); })
+    .catch(function () {})
+    .then(goWhenFontsReady);
 })();
 </script>
 <!-- ===== /First-open intro ===== -->
@@ -1388,6 +1423,7 @@
       <button class="chat-send-btn" onclick="sendChat('results')">Send</button>
     </div>
   </div>
+  <div class="house-slot" data-slot="results"></div>
   <div class="btn-row">
     <button class="btn-primary" id="rematch-btn" onclick="rematchGame()" style="flex:1;">Rematch →</button>
     <button class="btn-secondary" onclick="playAgain()" style="flex:1;">Home</button>
@@ -1437,6 +1473,7 @@
       <button class="chat-send-btn" onclick="sendChat('br')">Send</button>
     </div>
   </div>
+  <div class="house-slot" data-slot="between-rounds"></div>
   <div id="br-host-row" class="btn-row" style="display:none;">
     <button class="btn-primary" onclick="hostNextRound()" style="flex:1;">Start round <span id="br-next-round"></span> →</button>
   </div>
@@ -1501,6 +1538,7 @@
       </div>
     </div>
   </div>
+  <div class="house-slot" data-slot="daily"></div>
   <!-- Hand-off: the Daily Jab is the warm-up, the match is the main event -->
   <div class="card next-fight">
     <h2 class="home-h" style="margin-bottom:0.2rem;">That was the warm-up</h2>
@@ -1628,6 +1666,7 @@ function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   const el = document.getElementById(id);
   el.classList.add('active');
+  if (el.querySelector('.house-slot')) fillHouseSlots(el);
   const heading = el.querySelector('h1, h2, h3');
   if (heading) {
     if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
@@ -3563,34 +3602,78 @@ function renderDonateButtons() {
 // ── Leaderboard ───────────────────────────────────────────────────────────────
 // ══════════════════════════════════════════════════════════════════════════════
 
-// ── Sponsored messages — edit these to add/change sponsors ───────────────────
-const SPONSORED_MESSAGES = [
-  {
-    sponsor: "Fat City Entertainment",
-    img: "fatcity-sponsor.png",
-    msg: "TV Themes 2 — Downloadable Music Bingo Cards! The ultimate party game for TV lovers. 🎵",
-    link: "https://www.fatcityentertainment.com/store/c11/musicdoboff",
-    linkText: "Get yours at fatcityentertainment.com →"
-  },
-  {
-    sponsor: "Fat City Entertainment",
-    img: "fatcity-sponsor.png",
-    msg: "Host the perfect game night with TV Themes Music Bingo — download & play instantly! 🎶",
-    link: "https://www.fatcityentertainment.com/store/c11/musicdoboff",
-    linkText: "fatcityentertainment.com →"
-  },
-  {
-    sponsor: null,
-    img: null,
-    msg: "Enjoying WordJab? Share the game code with a friend! 🎮",
-    link: null
-  }
+// ── House ads — our own products, edit these to change what players see ────
+// weight = how often it comes up (Triv 101 surveys lead: they need answers).
+// Every link gets UTM tags so Fat City's analytics shows what WordJab sent.
+const FC = 'https://www.fatcityentertainment.com';
+const HOUSE_ADS = [
+  { id: 'triv101-survey', weight: 5, mark: 'T101', tone: 'gold', tag: 'Triv 101',
+    title: 'Got 10 seconds? Answer a survey',
+    msg: 'Your answers become the next Triv 101 questions. Help build the game.',
+    cta: 'Answer a survey', link: FC + '/triv101/surveys.html' },
+  { id: 'triv101-play', weight: 2, mark: 'T101', tone: 'gold', tag: 'Triv 101',
+    title: 'Can you guess what the crowd said?',
+    msg: 'Survey-style trivia from Fat City. Guess the top answers.',
+    cta: 'Play Triv 101', link: FC + '/triv101/' },
+  { id: 'what-is-music-bingo', weight: 2, mark: '\u266B', tone: 'pink', tag: 'Music bingo',
+    title: 'Bingo, but with songs',
+    msg: 'See how a music bingo night works, then host one at home or at the bar.',
+    cta: 'See how it works', link: FC + '/what-is-music-bingo.html' },
+  { id: 'gold-club', weight: 1, mark: '\u266B', tone: 'pink', tag: 'Music bingo',
+    title: '50 music bingo games in one club',
+    msg: 'The Music Bingo Gold Club: print the cards, press play, run the night.',
+    cta: 'Explore Gold Club', link: FC + '/store/p112/GoldClub.html' },
+  { id: 'green-room', weight: 1, mark: 'GR', tone: 'teal', tag: 'Green Room',
+    title: 'Want to host game nights?',
+    msg: 'Hosts swap tips and ask questions in the Fat City Green Room.',
+    cta: 'Visit the Green Room', link: FC + '/gameshowhosts.html' },
+  { id: 'bingo-generator', weight: 1, mark: 'B', tone: 'teal', tag: 'Bingo cards',
+    title: 'Make your own bingo cards',
+    msg: 'Any theme, any words, ready to print in a minute.',
+    cta: 'Make cards', link: 'https://bingocardgenerator.online/' },
 ];
+// Kept for older callers; returns a house ad.
+const SPONSORED_MESSAGES = HOUSE_ADS;
 
-function getSponsoredMsg() {
-  if (SPONSORED_MESSAGES.length === 0) return null;
-  return SPONSORED_MESSAGES[Math.floor(Math.random() * SPONSORED_MESSAGES.length)];
+function getSponsoredMsg(not) {
+  const pool = HOUSE_ADS.filter(a => a.id !== not);
+  let r = Math.random() * pool.reduce((t, a) => t + a.weight, 0);
+  for (const a of pool) { if ((r -= a.weight) < 0) return a; }
+  return pool[0] || null;
 }
+function houseAdHref(ad, slot) {
+  const u = new URL(ad.link);
+  u.searchParams.set('utm_source', 'wordjab');
+  u.searchParams.set('utm_medium', 'referral');
+  u.searchParams.set('utm_campaign', 'house-ads');
+  u.searchParams.set('utm_content', ad.id + '-' + slot);
+  return u.toString();
+}
+// One ad card. size 'big' is the full card used after matches; 'row' sits in lists.
+function renderHouseAd(ad, slot, size) {
+  if (!ad) return '';
+  return '<a class="house-ad house-' + (size || 'row') + ' tone-' + ad.tone + '" href="' + esc(houseAdHref(ad, slot)) +
+    '" target="_blank" rel="noopener" data-ad="' + esc(ad.id) + '" data-slot="' + esc(slot) + '">' +
+    '<span class="ha-mark" aria-hidden="true">' + esc(ad.mark) + '</span>' +
+    '<span class="ha-body"><span class="ha-tag">' + esc(ad.tag) + ' &middot; from Fat City</span>' +
+    '<span class="ha-title">' + esc(ad.title) + '</span>' +
+    '<span class="ha-msg">' + esc(ad.msg) + '</span>' +
+    '<span class="ha-cta">' + esc(ad.cta) + ' &rarr;</span></span></a>';
+}
+// Fill every big ad slot in a screen with a fresh pick (the surveys most often).
+let _lastBigAd = null;
+function fillHouseSlots(screen) {
+  screen.querySelectorAll('.house-slot').forEach(slot => {
+    // The first big ad a player sees each visit is always the Triv 101 survey.
+    const ad = _lastBigAd ? getSponsoredMsg(_lastBigAd) : HOUSE_ADS[0];
+    _lastBigAd = ad && ad.id;
+    slot.innerHTML = renderHouseAd(ad, slot.dataset.slot, 'big');
+  });
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('.house-ad');
+  if (a && typeof gtag === 'function') gtag('event', 'house_ad_click', { ad_id: a.dataset.ad, ad_slot: a.dataset.slot });
+});
 
 // ── Local storage helpers ─────────────────────────────────────────────────────
 const LOCAL_KEY = 'tbo_recent_games';
@@ -3770,16 +3853,7 @@ function renderRecentFeed(record, failed) {
   games.slice(0, 8).forEach((g, i) => {
     // Inject sponsored message every 4 entries
     if (i > 0 && i % 4 === 0) {
-      const sp = getSponsoredMsg();
-      if (sp) {
-        const spLabel = sp.sponsor ? 'sponsored · ' + sp.sponsor : 'sponsored';
-        html += '<div class="feed-sponsored">';
-        if (sp.img) html += '<img class="sp-img" src="' + sp.img + '" alt="' + (sp.sponsor || 'sponsor') + '">';
-        html += '<div class="sp-body"><div class="sp-label">' + spLabel + '</div>';
-        html += '<div class="sp-msg">' + sp.msg + '</div>';
-        if (sp.link) html += '<div class="sp-link"><a href="' + sp.link + '" target="_blank" rel="noopener">' + (sp.linkText || sp.link) + '</a></div>';
-        html += '</div></div>';
-      }
+      html += renderHouseAd(getSponsoredMsg(), 'feed', 'row');
     }
     const vs = (g.players || []).filter(n => n !== g.winner).join(', ');
     const modeStr = g.mode === 'points' ? 'Points' + (g.rounds ? ' · ' + g.rounds + (g.rounds === 1 ? ' round' : ' rounds') : '') : 'Last Standing';
@@ -3951,17 +4025,8 @@ function renderLeaderboardHtml(record, stale) {
     html += '<div style="font-size:0.66rem;color:var(--muted);text-align:center;margin-top:4px;">\u{1F48E} Most flawless victories: <b style="color:var(--muted-2);">' + esc(flawless[0].name) + '</b> \u00b7 ' + esc(perfectOf(flawless[0])) + (tied ? ' (+' + tied + ' tied)' : '') + '</div>';
   }
 
-  // Sponsored message between sections
-  const sp = getSponsoredMsg();
-  if (sp) {
-    const spLabel = sp.sponsor ? 'sponsored · ' + sp.sponsor : 'sponsored';
-    html += '<div class="feed-sponsored" style="margin:8px 0">';
-    if (sp.img) html += '<img class="sp-img" src="' + sp.img + '" alt="' + esc(sp.sponsor || 'sponsor') + '">';
-    html += '<div class="sp-body"><div class="sp-label">' + spLabel + '</div>';
-    html += '<div class="sp-msg">' + sp.msg + '</div>';
-    if (sp.link) html += '<div class="sp-link"><a href="' + sp.link + '" target="_blank" rel="noopener">' + (sp.linkText || sp.link) + '</a></div>';
-    html += '</div></div>';
-  }
+  // House ad between sections
+  html += renderHouseAd(getSponsoredMsg(), 'leaderboard', 'row');
 
   // Top scores, all-time (live Points games — typed names, so no "(you)" highlight).
   // Same spot on the board as ever; just framed as the hall of fame.
@@ -4296,6 +4361,7 @@ const DAILY_WORD_PINS = {
   '2026-12-24': 'MISTLETOE',
   '2026-12-25': 'REINDEER',
   '2026-12-31': 'CONFETTI',
+  '2027-01-01': 'FIREWORK',   // a Friday
 };
 
 function getDailyWord() {
@@ -4475,7 +4541,10 @@ const HOLIDAYS = [
   // The run-up: same turkey mark and tint, without wishing anyone a happy Thanksgiving a week early.
   { key: 'thanks',  from: '11-15', to: '11-25', tag: 'turkey week &middot; jab &middot; win', share: '\u{1F983}', glove: 'g-turkey', icons: 'thanks' },
   { key: 'xmas',    from: '12-01', to: '12-26', tag: 'happy holidays',     share: '\u{1F384}', word: 'Happy holidays — today’s word is a festive one.', glove: 'g-glove-santa', icons: 'holiday' },
-  { key: 'newyear', from: '12-31', to: '01-01', tag: 'happy new year',     share: '\u{1F389}', word: 'Last jab of the year — today’s word is a party.' },
+  { key: 'newyear', from: '12-31', to: '12-31', tag: 'happy new year',     share: '\u{1F389}', word: 'Last jab of the year — today’s word is a party.' },
+  { key: 'newyear', from: '01-01', to: '01-01', tag: 'happy new year',     share: '\u{1F386}', word: 'Happy New Year — today’s word lit up the sky last night.' },
+  // The week after Christmas: the holly comes off, the New Year tint goes on.
+  { key: 'newyear', from: '12-27', to: '12-30', tag: 'new year &middot; new jabs', share: '\u{1F94A}' },
 ];
 function currentHoliday() {
   const md = todayStr().slice(5);
