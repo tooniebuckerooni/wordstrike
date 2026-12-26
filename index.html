@@ -752,7 +752,6 @@
     var replay = location.hash === '#intro'; // wordjab.io/#intro plays both intros again
     var last = Number(localStorage.getItem(KEY)) || 0;
     show = !reduce && !invited && !!el.animate && (replay || Date.now() - last > MONTH);
-    if (show) localStorage.setItem(KEY, String(Date.now())); // set up front so a reload mid-intro doesn't replay it
   } catch (e) { show = false; } // no storage = can't keep it to once a month, so don't show
   if (!show) { el.remove(); return; }
 
@@ -782,6 +781,9 @@
 
   function finish() {
     if (done) return; done = true;
+    // count it as seen only once it has played through or been skipped, so a cut-off
+    // play (page closed or reloaded mid-intro) shows again next visit
+    try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {}
     el.classList.add('wji-out');
     document.documentElement.style.overflow = prevOverflow;
     setTimeout(function () { el.remove(); }, 550);
@@ -6420,11 +6422,17 @@ window.addEventListener('beforeunload', () => {
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
     const SERVICE_WORKER_BUILD = '2026-08-30-1';
+    // Only reload when a NEW version replaces an old one. On a first visit there's no old
+    // worker, and the first one taking over also fires controllerchange; reloading then cut
+    // the intros off about a second in for every new player.
+    const hadController = !!navigator.serviceWorker.controller;
     let reloadingForServiceWorker = false;
+    const introUp = () => document.getElementById('wj-intro') || document.querySelector('.lfi');
+    const reloadWhenIdle = () => { if (introUp()) setTimeout(reloadWhenIdle, 500); else window.location.reload(); };
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!reloadingForServiceWorker) {
+      if (hadController && !reloadingForServiceWorker) {
         reloadingForServiceWorker = true;
-        window.location.reload();
+        reloadWhenIdle(); // never mid-intro
       }
     });
     navigator.serviceWorker.register('/sw.js?build=' + SERVICE_WORKER_BUILD, { updateViaCache: 'none' })
