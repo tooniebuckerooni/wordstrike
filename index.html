@@ -739,19 +739,21 @@
 </div>
 <script>
 (function () {
-  // v2 = the January 2027 relaunch: everyone sees the Lost Focus Studio intro, then this one, once more.
-  var KEY = 'wj_intro_v3';
+  // Both intros (Lost Focus Studio, then this one) play on a player's first visit,
+  // then again once a month. KEY holds when this browser last saw them.
+  var KEY = 'wj_intro_seen';
+  var MONTH = 30 * 24 * 60 * 60 * 1000;
   var el = document.getElementById('wj-intro');
-  // Show once per browser. New and returning players alike get it, because the flag is new.
   var show = false;
   try {
     var q = new URLSearchParams(location.search);
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var invited = q.has('join') || q.has('corr');
     var replay = location.hash === '#intro'; // wordjab.io/#intro plays both intros again
-    show = !reduce && !invited && !!el.animate && (replay || localStorage.getItem(KEY) !== '1');
-    if (show) localStorage.setItem(KEY, '1'); // set up front so a reload mid-intro doesn't replay it
-  } catch (e) { show = false; } // no storage = can't promise "once", so don't show
+    var last = Number(localStorage.getItem(KEY)) || 0;
+    show = !reduce && !invited && !!el.animate && (replay || Date.now() - last > MONTH);
+    if (show) localStorage.setItem(KEY, String(Date.now())); // set up front so a reload mid-intro doesn't replay it
+  } catch (e) { show = false; } // no storage = can't keep it to once a month, so don't show
   if (!show) { el.remove(); return; }
 
   var ROWS = ['JAB YOUR', 'FRIENDS'];
