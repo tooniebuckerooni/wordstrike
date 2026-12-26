@@ -740,7 +740,7 @@
 <script>
 (function () {
   // v2 = the January 2027 relaunch: everyone sees the Lost Focus Studio intro, then this one, once more.
-  var KEY = 'wj_intro_v2';
+  var KEY = 'wj_intro_v3';
   var el = document.getElementById('wj-intro');
   // Show once per browser. New and returning players alike get it, because the flag is new.
   var show = false;
@@ -871,8 +871,8 @@
     finish();
   }
 
-  // Lost Focus Studio plays first (3D, ~4s, tap skips), then this intro.
-  // If the studio intro can't load (offline, no WebGL), WordJab's intro just starts.
+  // Lost Focus Studio plays first (a 6.5 s video in /lostfocus, tap skips), then this intro.
+  // If the studio video can't play (offline, autoplay blocked), WordJab's intro just starts.
   var started = false;
   function go() { if (!started) { started = true; play().catch(finish); } }
   function goWhenFontsReady() {
