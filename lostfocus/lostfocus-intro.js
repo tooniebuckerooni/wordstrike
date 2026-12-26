@@ -1,6 +1,6 @@
-// Lost Focus Studio startup intro (web), version 2: a pre-rendered video.
-// Starts sharp on the lens and name, loses focus, then the focus finds something
-// far away. About 6 seconds; a tap or any key skips it.
+// Lost Focus Studio startup intro (web): a pre-rendered video, the 7 s through-the-lens cut.
+// The lens flickers, the shutter clicks, we fly through the glass to the name on a rainy
+// window, then a lit shop and TV come into focus behind it. A tap or any key skips it.
 //
 //   import { playLostFocusIntro } from './lostfocus-intro.js';
 //   await playLostFocusIntro();                 // resolves when done or skipped
@@ -46,8 +46,8 @@ export function playLostFocusIntro({ container = document.body, src, sound = fal
     addEventListener('keydown', finish);
     v.addEventListener('ended', finish);
     v.addEventListener('error', finish);
-    // never let the intro hold up the game: if it hasn't started in 2.5 s, move on
-    const stall = setTimeout(() => { if (v.currentTime < 0.05) finish(); }, 2500);
+    // never let the intro hold up the game: if it hasn't started in 4 s, move on
+    const stall = setTimeout(() => { if (v.currentTime < 0.05) finish(); }, 4000);
 
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { finish(); return; }
 

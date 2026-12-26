@@ -873,7 +873,7 @@
     finish();
   }
 
-  // Lost Focus Studio plays first (a 6.5 s video in /lostfocus, tap skips), then this intro.
+  // Lost Focus Studio plays first (a 7 s video in /lostfocus, tap skips), then this intro.
   // If the studio video can't play (offline, autoplay blocked), WordJab's intro just starts.
   var started = false;
   function go() { if (!started) { started = true; play().catch(finish); } }
