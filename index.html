@@ -4376,11 +4376,24 @@ const DAILY_WORD_PINS = {
   '2027-01-01': 'FIREWORK',   // a Friday
 };
 
+// Whole days between two local midnights. A clock change in between makes the
+// gap an hour short or long, and rounding down then lost a day wherever clocks
+// had gone forward since the start date: New Zealand and Sydney got the
+// previous weekday word from late Sept 2026, and the "Daily #" label ran one
+// low in North American and European summers. Rounding fixes both. Behind a
+// cutover so days already played keep their word and number; Dec 31 and Jan 1
+// are pinned words, so nobody sees the switch.
+const DAY_COUNT_FIX_FROM = new Date(2027, 0, 1);
+function localDaysBetween(start, day) {
+  const days = (day - start) / 86400000;
+  return day < DAY_COUNT_FIX_FROM ? Math.floor(days) : Math.round(days);
+}
+
 function getDailyWord() {
   const now = new Date(); now.setHours(0,0,0,0);
   if (DAILY_WORD_PINS[dateStr(now)]) return DAILY_WORD_PINS[dateStr(now)];
   const start = new Date(WORD_SCHEDULE_START); start.setHours(0,0,0,0);
-  const offset = Math.max(0, Math.floor((now - start) / 86400000));
+  const offset = Math.max(0, localDaysBetween(start, now));
   const cut = new Date(DAILY_MIN_LEN_FROM); cut.setHours(0,0,0,0);
   const ease = new Date(DAILY_EASE_FROM); ease.setHours(0,0,0,0);
   const weekdayOrder = now < cut ? WORD_ORDER_V1 : (now < ease ? WORD_ORDER : WORD_ORDER_EASED);
@@ -4398,7 +4411,7 @@ const DAILY_EPOCH = new Date(2024, 0, 1);
 function dailyDayNumber() {
   const today = new Date(); today.setHours(0,0,0,0);
   const epoch = new Date(DAILY_EPOCH); epoch.setHours(0,0,0,0);
-  return Math.floor((today - epoch) / 86400000) + 1;
+  return localDaysBetween(epoch, today) + 1;
 }
 // Whole days since 2024-01-01 in the PLAYER'S LOCAL time. The daily word and
 // streaks are local-day based, so we send this to the server (which used to
