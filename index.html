@@ -516,12 +516,16 @@
     text-align: center; margin-top: 0.75rem; padding-top: 0.75rem;
     border-top: 0.5px solid var(--line);
   }
-  .donate-results a {
-    display: inline-flex; align-items: center; gap: 6px;
-    color: var(--muted); font-size: 0.72rem; text-decoration: none;
-    transition: color 0.15s;
+  .donate-results p { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.6rem; }
+  .tip-btn, .support-card .tip-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 20px;
+    border: 1.5px solid var(--jab); border-radius: 999px; color: var(--jab); font-size: 0.9rem; font-weight: 700; text-decoration: none;
+    transition: background 0.15s, color 0.15s;
   }
-  .donate-results a:hover { color: var(--jab-soft); }
+  .tip-btn:hover, .support-card .tip-btn:hover { background: var(--jab); color: #150f22; text-decoration: none; }
+  .tip-btn:focus-visible { outline: 3px solid var(--jab-soft); outline-offset: 2px; }
+  .sponsor-box { margin-top: 1rem; padding-top: 1rem; border-top: 0.5px solid var(--line); scroll-margin-top: 20px; }
+  .sponsor-box .sponsor-note { margin: 0.7rem 0 0; }
   @media (max-width: 500px) {
     .mode-cards, .play-type-cards { grid-template-columns: 1fr; }
     .tile { width: 30px; height: 30px; font-size: 0.85rem; }
@@ -1162,8 +1166,8 @@
   </div>
 
   <div class="donate-strip" id="home-donate-strip" style="display:none;">
-    <a id="home-donate-btn" class="donate-btn" href="#" target="_blank" rel="noopener">
-      <span class="beer" aria-hidden="true">🍺</span> buy the dev a beer
+    <a id="home-donate-btn" class="donate-btn" data-pay="tip" data-place="home" href="#" target="_blank" rel="noopener">
+      <span class="beer" aria-hidden="true">🍺</span> buy the dev a beer · $5
     </a>
   </div>
 
@@ -1202,9 +1206,14 @@
       <p>No. WordJab runs entirely in your browser. On mobile you can add it to your home screen for an app-like experience.</p>
     </div>
     <div class="support-card">
-      <h3>Keep WordJab free — support or sponsor</h3>
-      <p>WordJab is free for everyone and built by one person. If it made your game night, you can <a id="support-donate-link" href="#" target="_blank" rel="noopener">buy the dev a beer 🍺</a> to help cover server costs.</p>
-      <p><strong>Sponsors:</strong> put your brand in front of players between rounds and on the leaderboard — a friendly spot seen after every match. <a id="sponsor-contact-link" href="#">Get in touch</a> to sponsor WordJab.</p>
+      <h3>Keep WordJab free</h3>
+      <p>WordJab is free for everyone and built by one person. If it made your game night, you can <a id="support-donate-link" data-pay="tip" data-place="support" href="#" target="_blank" rel="noopener">buy the dev a beer 🍺</a>.</p>
+      <div class="sponsor-box" id="sponsor">
+        <h3>Sponsor WordJab: <span id="sponsor-price"></span> for 30 days</h3>
+        <p>Your name, your line and your link on the card players see after every match, and on the leaderboard. One sponsor at a time, so it's only you. About 240 people played in December 2026.</p>
+        <a class="tip-btn" id="sponsor-pay-link" data-pay="sponsor" data-place="support" href="#" target="_blank" rel="noopener">Book the spot</a>
+        <p class="sponsor-note">After you pay, <a id="sponsor-contact-link" data-pay="sponsor_mail" data-place="support" href="#">send your line and link</a>. It goes up within two days. If it isn't a fit for the game, you get your money back.</p>
+      </div>
     </div>
   </div>
 
@@ -1444,8 +1453,9 @@
   <p class="family-postgame">Hosting a game night? <a href="https://www.fatcityentertainment.com/" target="_blank" rel="noopener">Grab a trivia or music bingo pack</a> or <a href="https://www.fatcityentertainment.com/triv101/surveys.html" target="_blank" rel="noopener">answer a Triv 101 question</a>.</p>
   <!-- /fce:family -->
   <div class="donate-results" id="results-donate-strip" style="display:none;">
-    <a id="results-donate-btn" href="#" target="_blank" rel="noopener">
-      <span style="font-size:14px;" aria-hidden="true">🍺</span> enjoyed WordJab? buy the dev a beer · $5
+    <p>Good game? One person builds WordJab, and it stays free for everyone.</p>
+    <a id="results-donate-btn" class="tip-btn" data-pay="tip" data-place="results" href="#" target="_blank" rel="noopener">
+      <span aria-hidden="true">🍺</span> Buy the dev a beer · $5
     </a>
   </div>
 </div>
@@ -1644,6 +1654,11 @@
 // keys live in this page anymore — the Worker owns storage and the merge logic.
 const API_BASE         = 'https://wordjab-api.dustinramsbottom.workers.dev';
 const PAYPAL_USERNAME  = 'FatCityEntertainment';
+// One sponsor at a time. To switch a paid sponsor on, fill SPONSOR in and push; it
+// turns itself off after `until` (last day, YYYY-MM-DD). null = the spot is open.
+//   { name:'Riverside Tap', mark:'RT', title:'Trivia every Thursday', msg:'Half-price wings for WordJab players.', cta:'See the menu', link:'https://...', until:'2027-02-15' }
+const SPONSOR_PRICE_USD = 25;
+const SPONSOR = null;
 // ─────────────────────────────────────────────────────────────────────────────
 
 // ── State ───────────────────────────────────────────────────────────────────────
@@ -3609,6 +3624,12 @@ function renderDonateButtons() {
     const addr = ['dustinramsbottom', 'gmail.com'].join('@');
     sponsorLink.href = 'mailto:' + addr + '?subject=' + encodeURIComponent('Sponsoring WordJab');
   }
+  const sponsorPay = document.getElementById('sponsor-pay-link');
+  if (sponsorPay) {
+    document.getElementById('sponsor-price').textContent = '$' + SPONSOR_PRICE_USD + ' US';
+    if (PAYPAL_USERNAME) sponsorPay.href = 'https://paypal.me/' + PAYPAL_USERNAME + '/' + SPONSOR_PRICE_USD + 'USD';
+    if (activeSponsor()) { sponsorPay.removeAttribute('href'); sponsorPay.textContent = 'Booked right now. Ask about the next one.'; }
+  }
 }
 
 // ── Leaderboard ───────────────────────────────────────────────────────────────
@@ -3647,6 +3668,11 @@ const HOUSE_ADS = [
 // Kept for older callers; returns a house ad.
 const SPONSORED_MESSAGES = HOUSE_ADS;
 
+function activeSponsor() {
+  if (!SPONSOR || !SPONSOR.link) return null;
+  const d = new Date(), day = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  return SPONSOR.until && day > SPONSOR.until ? null : Object.assign({ id: 'sponsor', tone: 'gold', tag: SPONSOR.name, paid: true }, SPONSOR);
+}
 function getSponsoredMsg(not) {
   const pool = HOUSE_ADS.filter(a => a.id !== not);
   let r = Math.random() * pool.reduce((t, a) => t + a.weight, 0);
@@ -3657,7 +3683,7 @@ function houseAdHref(ad, slot) {
   const u = new URL(ad.link);
   u.searchParams.set('utm_source', 'wordjab');
   u.searchParams.set('utm_medium', 'referral');
-  u.searchParams.set('utm_campaign', 'house-ads');
+  u.searchParams.set('utm_campaign', ad.paid ? 'sponsor' : 'house-ads');
   u.searchParams.set('utm_content', ad.id + '-' + slot);
   return u.toString();
 }
@@ -3665,9 +3691,9 @@ function houseAdHref(ad, slot) {
 function renderHouseAd(ad, slot, size) {
   if (!ad) return '';
   return '<a class="house-ad house-' + (size || 'row') + ' tone-' + ad.tone + '" href="' + esc(houseAdHref(ad, slot)) +
-    '" target="_blank" rel="noopener" data-ad="' + esc(ad.id) + '" data-slot="' + esc(slot) + '">' +
+    '" target="_blank" rel="noopener' + (ad.paid ? ' sponsored' : '') + '" data-ad="' + esc(ad.id) + '" data-slot="' + esc(slot) + '">' +
     '<span class="ha-mark" aria-hidden="true">' + esc(ad.mark) + '</span>' +
-    '<span class="ha-body"><span class="ha-tag">' + esc(ad.tag) + ' &middot; from Fat City</span>' +
+    '<span class="ha-body"><span class="ha-tag">' + (ad.paid ? 'Sponsor &middot; ' + esc(ad.tag) : esc(ad.tag) + ' &middot; from Fat City') + '</span>' +
     '<span class="ha-title">' + esc(ad.title) + '</span>' +
     '<span class="ha-msg">' + esc(ad.msg) + '</span>' +
     '<span class="ha-cta">' + esc(ad.cta) + ' &rarr;</span></span></a>';
@@ -3677,11 +3703,17 @@ let _lastBigAd = null;
 function fillHouseSlots(screen) {
   screen.querySelectorAll('.house-slot').forEach(slot => {
     // The first big ad a player sees each visit is always the Triv 101 survey.
-    const ad = _lastBigAd ? getSponsoredMsg(_lastBigAd) : HOUSE_ADS[0];
+    // A paid sponsor takes the card after every match; our own ads keep the other slots.
+    const ad = (slot.dataset.slot === 'results' && activeSponsor()) || (_lastBigAd ? getSponsoredMsg(_lastBigAd) : HOUSE_ADS[0]);
     _lastBigAd = ad && ad.id;
     slot.innerHTML = renderHouseAd(ad, slot.dataset.slot, 'big');
   });
 }
+// Which pay button got tapped, and where, so the numbers show what earns.
+document.addEventListener('click', e => {
+  const p = e.target.closest && e.target.closest('[data-pay]');
+  if (p && typeof gtag === 'function') gtag('event', p.dataset.pay + '_click', { placement: p.dataset.place });
+});
 document.addEventListener('click', e => {
   const a = e.target.closest && e.target.closest('.house-ad');
   if (a && typeof gtag === 'function') gtag('event', 'house_ad_click', { ad_id: a.dataset.ad, ad_slot: a.dataset.slot });
@@ -4038,7 +4070,7 @@ function renderLeaderboardHtml(record, stale) {
   }
 
   // House ad between sections
-  html += renderHouseAd(getSponsoredMsg(), 'leaderboard', 'row');
+  html += renderHouseAd(activeSponsor() || getSponsoredMsg(), 'leaderboard', 'row');
 
   // Top scores, all-time (live Points games — typed names, so no "(you)" highlight).
   // Same spot on the board as ever; just framed as the hall of fame.
